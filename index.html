@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indian Constitution — SSC Reference</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body { height:100%; margin:0; }
+  body { background:#0b1220; color:#e6eef6; font-family:sans-serif; }
+  .scrollbar::-webkit-scrollbar { width:8px; height:8px; }
+  .scrollbar::-webkit-scrollbar-thumb { background:#244e63; border-radius:10px; }
+</style>
+</head>
+<body class="h-screen flex flex-col">
+
+<!-- User login overlay -->
+<div id="loginOverlay" class="fixed inset-0 bg-slate-900 bg-opacity-95 flex flex-col items-center justify-center z-50">
+  <div class="bg-slate-800 p-6 rounded w-80 text-center">
+    <h2 class="text-xl font-semibold text-cyan-300 mb-4">Welcome</h2>
+    <div id="userList" class="mb-4"></div>
+    <input id="newUsername" type="text" placeholder="Enter new username" class="w-full px-3 py-2 mb-2 rounded bg-slate-700 border border-slate-600 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"/>
+    <button id="loginBtn" class="w-full py-2 rounded bg-cyan-600 hover:bg-cyan-500 font-semibold text-white">Login</button>
+  </div>
+</div>
+
+<header class="p-4 bg-slate-900 border-b border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+  <div>
+    <h1 class="text-2xl md:text-3xl font-extrabold text-cyan-400">The Constitution of India</h1>
+    <p class="text-slate-300 text-sm md:text-base mt-1">SSC Exam Quick Reference</p>
+  </div>
+  <div class="w-full md:w-96 mt-2 md:mt-0 flex flex-col gap-2">
+    <div class="flex gap-2">
+      <input id="search" type="search" placeholder="Search articles…" class="flex-1 px-3 py-2 rounded bg-slate-800 border border-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+      <button id="factsBtn" class="px-3 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-semibold">Important Facts</button>
+      <button id="toggleSidebar" class="px-3 py-2 rounded bg-slate-700 hover:bg-slate-600 text-white">Hide/Show Sidebar</button>
+    </div>
+    <div class="text-slate-400 text-sm">Matches: <span id="matchCount">0</span></div>
+  </div>
+</header>
+
+<div class="flex flex-1 overflow-hidden">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="w-64 md:w-72 bg-slate-900 border-r border-slate-800 p-4 overflow-auto scrollbar flex-shrink-0">
+    <h2 class="text-lg font-semibold text-cyan-300 mb-3">Parts of the Constitution</h2>
+    <ul id="partsList" class="space-y-2 text-slate-300 text-sm">
+      <!-- 22 parts -->
+      <script>
+        const partNames = [
+          "The Union and its Territory","Citizenship","Fundamental Rights","Directive Principles","Fundamental Duties",
+          "The Union","The States","The Union Territories","The Panchayats","The Municipalities",
+          "The Scheduled and Tribal Areas","Relations between the Union and the States","Finance, Property, Contracts & Suits",
+          "Trade, Commerce & Intercourse","Services under the Union & States","Elections","Special Provisions","Official Language",
+          "Emergency Provisions","Miscellaneous","Amendment of the Constitution","Short Title & Repeals"
+        ];
+        const partsList = document.getElementById("partsList");
+        for(let i=0;i<22;i++){
+          const li = document.createElement("li");
+          li.className="flex items-center justify-between";
+          li.innerHTML=`<button data-part="${i+1}" class="w-full text-left px-2 py-1 rounded hover:bg-slate-800">Part ${i+1}: ${partNames[i]}</button>
+            <input type="checkbox" class="readPartCheckbox" data-part="${i+1}" title="Mark as read"/>`;
+          partsList.appendChild(li);
+        }
+      </script>
+    </ul>
+  </aside>
+
+  <!-- Content -->
+  <section class="flex-1 bg-slate-900 border border-slate-800 rounded p-4 overflow-auto scrollbar">
+    <div id="articlesContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </section>
+</div>
+
+<footer class="p-2 text-center text-slate-400 text-xs md:text-sm bg-slate-900 border-t border-slate-800">
+  SSC Exam Reference — Constitution Articles & Main Points
+</footer>
+
+<script>
+const articlesContainer = document.getElementById('articlesContainer');
+const searchInput = document.getElementById('search');
+const matchCount = document.getElementById('matchCount');
+const factsBtn = document.getElementById('factsBtn');
+const toggleSidebarBtn = document.getElementById('toggleSidebar');
+const sidebar = document.getElementById('sidebar');
+
+// Users
+let username = '';
+const savedUsers = JSON.parse(localStorage.getItem('users')) || [];
+const loginOverlay = document.getElementById('loginOverlay');
+const userListDiv = document.getElementById('userList');
+const newUsernameInput = document.getElementById('newUsername');
+const loginBtn = document.getElementById('loginBtn');
+
+function showUserOptions(){
+  userListDiv.innerHTML='';
+  if(savedUsers.length>0){
+    savedUsers.forEach(u=>{
+      const btn = document.createElement('button');
+      btn.className="block w-full mb-1 px-2 py-1 bg-slate-700 hover:bg-slate-600 rounded text-white";
+      btn.textContent=u;
+      btn.onclick=()=>login(u);
+      userListDiv.appendChild(btn);
+    });
+  }
+}
+function login(u){
+  username = u;
+  localStorage.setItem('currentUser', username);
+
+  // Add user if new
+  if(!savedUsers.includes(u)){
+    savedUsers.push(u);
+    localStorage.setItem('users', JSON.stringify(savedUsers));
+  }
+
+  // Load read parts for this user
+  readParts = JSON.parse(localStorage.getItem('readParts_' + username)) || [];
+  updateSidebarColors();
+
+  loginOverlay.style.display = 'none';
+}
+
+loginBtn.addEventListener('click', ()=>{
+  const name = newUsernameInput.value.trim();
+  if(name) login(name);
+});
+showUserOptions();
+
+// Important facts
+const mainPoints=[
+  {title:"Adopted on", text:"26th November 1949"},
+  {title:"Commencement", text:"26th January 1950"},
+  {title:"Length", text:"Longest written constitution"},
+  {title:"Fundamental Rights", text:"Articles 12-35"},
+  {title:"Directive Principles", text:"Articles 36-51"},
+  {title:"Fundamental Duties", text:"Article 51A"},
+  {title:"Amendment Procedure", text:"Article 368"},
+  {title:"Emergency Provisions", text:"Articles 352-360"}
+];
+
+// Escape
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Render
+let articles=[];
+function renderArticles(list){
+  if(!list || list.length===0){
+    articlesContainer.innerHTML=mainPoints.map(mp=>`
+      <div class="p-4 bg-slate-800 border border-slate-700 rounded">
+        <h4 class="font-semibold text-cyan-300">${escapeHtml(mp.title)}</h4>
+        <div class="text-slate-300 mt-1">${escapeHtml(mp.text)}</div>
+      </div>
+    `).join('');
+    matchCount.textContent=mainPoints.length;
+    return;
+  }
+  const grouped={};
+  for(const a of list){
+    if(!grouped[a.part_id]) grouped[a.part_id]={name:a.part_name, items:[]};
+    grouped[a.part_id].items.push(a);
+  }
+  const html = Object.entries(grouped).map(([pid, group])=>{
+    const partHeader = `<h3 class="text-xl font-semibold text-cyan-300 mt-4">Part ${pid}: <span class="text-slate-200 text-base font-medium">${group.name}</span></h3>`;
+    const items = group.items.map(it=>`
+      <article class="p-4 bg-slate-800 border border-slate-700 rounded mt-2">
+        <h4 class="font-semibold text-slate-100">Article ${it.article_id}: ${escapeHtml(it.article_title)}</h4>
+        <div class="text-slate-300 mt-1 whitespace-pre-line">${escapeHtml(it.article_text)}</div>
+        <div class="text-sm text-yellow-300 mt-1">Asked in SSC: ${escapeHtml(it.ssc_exam||'N/A')}, Year: ${escapeHtml(it.year||'N/A')}</div>
+      </article>
+    `).join('');
+    return `<section class="space-y-3">${partHeader}<div class="mt-2 space-y-2">${items}</div></section>`;
+  }).join('\n\n');
+  articlesContainer.innerHTML=html;
+  matchCount.textContent=list.length;
+}
+
+// Search
+function applyFilters(){
+  const query = searchInput.value.trim().toLowerCase();
+  const filtered = articles.filter(a=>!query || (a.article_title+' '+a.part_name+' '+a.article_text).toLowerCase().includes(query));
+  renderArticles(filtered);
+}
+
+// Load JSON per part
+function loadPartJson(partId){
+  fetch(`parts/part${partId}.json`)
+    .then(res=>{if(!res.ok)throw new Error(`HTTP ${res.status}`);return res.json();})
+    .then(data=>{articles=data; searchInput.value=''; renderArticles(articles);})
+    .catch(err=>{articlesContainer.innerHTML=`<div class="text-red-500 mt-4">Error loading JSON: ${err}</div>`; matchCount.textContent=0; console.error(err);});
+}
+
+// Sidebar toggle
+toggleSidebarBtn.addEventListener('click', ()=> sidebar.classList.toggle('hidden'));
+
+// Important Facts
+factsBtn.addEventListener('click', ()=> renderArticles([]));
+
+// Sidebar buttons
+document.querySelectorAll('#partsList button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const partId = btn.dataset.part;
+    loadPartJson(partId);
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+});
+
+// Checkbox read parts
+let readParts = JSON.parse(localStorage.getItem('readParts_'+username)) || [];
+function updateSidebarColors(){
+  document.querySelectorAll('.readPartCheckbox').forEach(cb=>{
+    const btn = cb.previousElementSibling;
+    if(readParts.includes(cb.dataset.part)){
+      btn.classList.add('bg-green-700','text-white');
+      cb.checked=true;
+    } else { btn.classList.remove('bg-green-700','text-white'); cb.checked=false; }
+  });
+}
+document.addEventListener('change', e=>{
+  if(e.target.classList.contains('readPartCheckbox')){
+    if(!username) { alert("Please login first."); e.target.checked=false; return; }
+    const part = e.target.dataset.part;
+    if(e.target.checked) readParts.push(part);
+    else readParts = readParts.filter(p=>p!==part);
+    localStorage.setItem('readParts_'+username, JSON.stringify(readParts));
+    updateSidebarColors();
+  }
+});
+updateSidebarColors();
+renderArticles([]);
+searchInput.addEventListener('input', applyFilters);
+
+</script>
+</body>
+</html>
